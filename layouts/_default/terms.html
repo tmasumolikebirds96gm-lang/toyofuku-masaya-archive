@@ -1,15 +1,20 @@
 {{ define "main" }}
-<div style="padding: 100px 0; text-align: center;">
-  <h2 style="font-size: 1.8rem; letter-spacing: 0.5em; margin-bottom: 80px; font-weight: normal; color: #888;">TAGS</h2>
-  
-  <ul style="list-style: none; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 25px;">
-    {{ range .Data.Terms }}
-    <li>
-      <a href="{{ .Page.Permalink }}" style="display: block; padding: 10px 30px; border: 1px solid #eee; border-radius: 40px; font-size: 0.9rem; color: #666;">
-        #{{ .Page.Title }} <span style="font-size: 0.7rem; color: #ccc; margin-left: 10px;">{{ .Count }}</span>
-      </a>
-    </li>
-    {{ end }}
-  </ul>
-</div>
+{{- $isTags := eq .Data.Plural "tags" -}}
+
+<header class="page-header">
+  <p class="page-header__kicker">{{ if $isTags }}TAXONOMY · TAGS{{ else }}TAXONOMY · CATEGORIES{{ end }}</p>
+  <h1 class="page-header__title">{{ if $isTags }}タグ一覧{{ else }}カテゴリー一覧{{ end }}</h1>
+  <p class="page-header__meta">全 {{ len .Data.Terms }} 件</p>
+</header>
+
+<ul class="terms-cloud">
+  {{- range .Data.Terms.ByCount -}}
+  <li>
+    <a href="{{ .Page.RelPermalink }}" class="term-chip reveal-item">
+      <span>{{ if $isTags }}#{{ end }}{{ .Page.Title }}</span>
+      <span class="term-chip__count">{{ .Count }}</span>
+    </a>
+  </li>
+  {{- end -}}
+</ul>
 {{ end }}

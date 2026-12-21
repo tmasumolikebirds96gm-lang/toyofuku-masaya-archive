@@ -3,212 +3,210 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>{{ if .IsHome }}{{ .Site.Title }} | 豊福 雅哉{{ else }}{{ .Title }} | {{ .Site.Title }}{{ end }}</title>
-  
-  <meta name="google-site-verification" content="{{ .Site.Params.google_verify }}" />
-  
-  {{ if .Description }}
-    <meta name="description" content="{{ .Description }}">
-  {{ else if .IsPage }}
-    <meta name="description" content="{{ .Summary | plainify }}">
-  {{ end }}
 
-  <style>
-    *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+  {{- $pageTitle := printf "%s | %s" .Title .Site.Title -}}
+  {{- if .IsHome -}}
+    {{- $pageTitle = printf "%s | %s — 野鳥・動植物・自然のデジタルアーカイブ" .Site.Title .Site.Params.author -}}
+  {{- else if eq .Kind "404" -}}
+    {{- $pageTitle = printf "ページが見つかりません | %s" .Site.Title -}}
+  {{- else if eq .RelPermalink ("posts/" | relURL) -}}
+    {{- $pageTitle = printf "すべての記録（記事一覧） | %s" .Site.Title -}}
+  {{- else if eq .Kind "taxonomy" -}}
+    {{- if eq .Data.Plural "categories" -}}
+      {{- $pageTitle = printf "カテゴリー一覧 | %s" .Site.Title -}}
+    {{- else if eq .Data.Plural "tags" -}}
+      {{- $pageTitle = printf "タグ一覧 | %s" .Site.Title -}}
+    {{- end -}}
+  {{- else if eq .Kind "term" -}}
+    {{- if eq .Data.Singular "category" -}}
+      {{- $pageTitle = printf "カテゴリー「%s」の記事一覧 | %s" .Title .Site.Title -}}
+    {{- else if eq .Data.Singular "tag" -}}
+      {{- $pageTitle = printf "「%s」タグの記事一覧 | %s" .Title .Site.Title -}}
+    {{- end -}}
+  {{- end -}}
+  {{- if and .IsNode (gt .Paginator.PageNumber 1) -}}
+    {{- $pageTitle = printf "%s（%dページ目）" $pageTitle .Paginator.PageNumber -}}
+  {{- end -}}
+  <title>{{ $pageTitle }}</title>
 
-    html, body {
-      background-color: #f7f7f5 !important; 
-      color: #333 !important;
-      font-size: 18px; 
-      font-family: "Georgia", "Times New Roman", "游明朝", "YuMincho", serif !important;
-      min-height: 100vh;
-      display: flex; flex-direction: column;
-      -webkit-font-smoothing: antialiased;
-    }
+  {{- with .Site.Params.google_verify }}
+  <meta name="google-site-verification" content="{{ . }}" />
+  {{- end }}
 
-    @keyframes fadeIn {
-      from { opacity: 0; transform: translateY(10px); }
-      to { opacity: 1; transform: translateY(0); }
-    }
-    @keyframes imgFade { from { opacity: 0; } to { opacity: 1; } }
+  {{- $metaDesc := .Site.Params.description -}}
+  {{- if .Description -}}
+    {{- $metaDesc = .Description -}}
+  {{- else if and .IsPage (ne (.Summary | plainify | strings.TrimSpace) "") -}}
+    {{- $metaDesc = (.Summary | plainify | truncate 140) -}}
+  {{- else if eq .Kind "term" -}}
+    {{- $metaDesc = printf "「%s」に関する記録一覧（全%d件）。%s" .Title (len .Pages) .Site.Params.description -}}
+  {{- else if eq .RelPermalink ("posts/" | relURL) -}}
+    {{- $metaDesc = printf "日々の野鳥・動植物・自然観察・博物館紀行の記録一覧（全%d件）。%s" (len .Pages) .Site.Params.description -}}
+  {{- end -}}
+  <meta name="description" content="{{ $metaDesc }}">
+  <meta name="author" content="{{ .Site.Params.author }}">
+  <meta name="robots" content="{{ if eq .Kind "404" }}noindex, follow{{ else }}{{ .Params.robots | default "index, follow, max-image-preview:large" }}{{ end }}">
+  <meta name="theme-color" content="#f6f5f1">
+  <meta name="format-detection" content="telephone=no">
 
-    main { 
-      flex: 1; 
-      animation: fadeIn 0.8s ease-out forwards; 
-    }
+  <link rel="canonical" href="{{ .Permalink }}">
+  {{- if and .IsNode (gt .Paginator.TotalPages 1) -}}
+    {{- if .Paginator.HasPrev -}}
+      <link rel="prev" href="{{ .Paginator.Prev.URL | absURL }}">
+    {{- end -}}
+    {{- if .Paginator.HasNext -}}
+      <link rel="next" href="{{ .Paginator.Next.URL | absURL }}">
+    {{- end -}}
+  {{- end }}
+  <link rel="icon" type="image/svg+xml" href="{{ "favicon.svg" | relURL }}">
 
-    img {
-      max-width: 100%;
-      height: auto;
-      user-select: none;
-      -webkit-user-drag: none;
-      animation: imgFade 1s ease-out forwards;
-    }
+  {{- with .OutputFormats.Get "rss" }}
+  <link rel="alternate" type="application/rss+xml" title="{{ $.Site.Title }}" href="{{ .Permalink }}">
+  {{- end }}
 
-    .container { max-width: 1100px; margin: 0 auto; padding: 0 40px; width: 100%; }
-    
-    header { 
-      text-align: center; 
-      padding: 50px 0 30px; 
-      position: relative;
-    }
-    header h1 { 
-      letter-spacing: 0.35em; 
-      font-weight: normal; 
-      font-size: 3.2rem;
-      margin-bottom: 40px; 
-      line-height: 1.2;
-      display: block;
-      transform: translateY(15px); 
-    }
-    header h1 a { text-decoration: none; color: #1a1a1a; transition: opacity 0.3s; }
-    header h1 a:hover { opacity: 0.7; }
+  {{- /* Open Graph & Twitter Card */ -}}
+  {{- $ogImage := ("images/home1.jpg" | absURL) -}}
+  {{- $ogAlt := .Site.Title -}}
+  {{- if .IsPage -}}
+    {{- $ogAlt = .Title -}}
+    {{- with .Params.image -}}
+      {{- $res := $.Resources.GetMatch . -}}
+      {{- if $res -}}
+        {{- $ogImage = $res.Permalink -}}
+      {{- else -}}
+        {{- $ogImage = (printf "%s%s" $.Permalink .) -}}
+      {{- end -}}
+    {{- end -}}
+  {{- end -}}
+  <meta property="og:site_name" content="{{ .Site.Title }}">
+  <meta property="og:locale" content="ja_JP">
+  <meta property="og:type" content="{{ if and .IsPage (eq .Section "posts") }}article{{ else }}website{{ end }}">
+  <meta property="og:title" content="{{ $pageTitle }}">
+  <meta property="og:description" content="{{ $metaDesc }}">
+  <meta property="og:url" content="{{ .Permalink }}">
+  <meta property="og:image" content="{{ $ogImage }}">
+  <meta property="og:image:alt" content="{{ $ogAlt }}">
+  {{- if and .IsPage (eq .Section "posts") -}}
+    {{- if not .Date.IsZero }}
+  <meta property="article:published_time" content="{{ .Date.Format "2006-01-02T15:04:05+09:00" }}">
+  <meta property="article:modified_time" content="{{ (.Lastmod | default .Date).Format "2006-01-02T15:04:05+09:00" }}">
+    {{- end }}
+  <meta property="article:author" content="{{ .Site.Params.author }}">
+    {{- with index .Params.categories 0 }}
+  <meta property="article:section" content="{{ . }}">
+    {{- end }}
+    {{- range .Params.tags }}
+  <meta property="article:tag" content="{{ . }}">
+    {{- end }}
+  {{- end }}
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="{{ $pageTitle }}">
+  <meta name="twitter:description" content="{{ $metaDesc }}">
+  <meta name="twitter:image" content="{{ $ogImage }}">
+  <meta name="twitter:site" content="@suzume_l0718">
 
-    nav ul { 
-      list-style: none; 
-      display: flex; 
-      justify-content: center; 
-      gap: 40px; 
-    }
-    nav ul li a { 
-      font-size: 0.95rem; 
-      color: #555 !important; 
-      letter-spacing: 0.2em; 
-      text-decoration: none; 
-      text-transform: uppercase; 
-      transition: all 0.3s;
-      font-weight: 500;
-    }
-    nav ul li a:hover { color: #1a1a1a !important; }
+  {{ partial "seo-schema.html" . }}
 
-    .menu-btn, .menu-icon { display: none; }
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,400&family=Inter:wght@400;500;600;700&family=Noto+Sans+JP:wght@400;500;700&family=Shippori+Mincho:wght@500;600&display=swap" rel="stylesheet">
 
-    .photo-grid {
-      display: flex;
-      justify-content: center;
-      gap: 20px;
-      margin: 40px 0;
-      width: 100%;
-    }
-    .photo-grid > a, .photo-grid > img {
-      display: block;
-      flex: 1;
-    }
-
-    .btn-archive {
-      position: relative; 
-      display: inline-block; 
-      padding: 20px 70px;
-      border: 1px solid #bbb; 
-      color: #444; 
-      font-family: 'Georgia', serif;
-      letter-spacing: 0.3em; 
-      text-transform: uppercase; 
-      font-size: 0.95rem; 
-      text-decoration: none; 
-      overflow: hidden; 
-      transition: all 0.4s; 
-      z-index: 1;
-    }
-    .btn-archive:hover { color: #fff; border-color: #333; }
-    .btn-archive::before { 
-      content: ""; 
-      position: absolute; 
-      top: 0; 
-      left: -100%; 
-      width: 100%; 
-      height: 100%; 
-      background: #333; 
-      transition: left 0.5s ease-in-out; 
-      z-index: -1; 
-    }
-    .btn-archive:hover::before { left: 0; }
-
-    @media (max-width: 900px) {
-      header h1 { 
-        font-size: 1.6rem; 
-        letter-spacing: 0.12em; 
-        transform: none; 
-        margin-bottom: 20px;
-        white-space: nowrap; 
-      }
-      
-      nav {
-        display: none;
-        position: absolute;
-        top: 100%;
-        left: 0;
-        width: 100%;
-        background-color: #f7f7f5;
-        padding: 20px 0;
-        z-index: 100;
-        box-shadow: 0 10px 15px rgba(0,0,0,0.05);
-      }
-      nav ul { flex-direction: column; align-items: center; gap: 25px; }
-      .menu-btn:checked ~ nav { display: block; }
-
-      .menu-icon { display: inline-block; cursor: pointer; padding: 10px; margin-bottom: 10px; }
-      .navicon { background: #333; display: block; height: 1px; width: 25px; position: relative; }
-      .navicon:before, .navicon:after { background: #333; content: ''; display: block; height: 100%; width: 100%; position: absolute; transition: all .2s ease-out; }
-      .navicon:before { top: 8px; }
-      .navicon:after { top: -8px; }
-      .menu-btn:checked ~ .menu-icon .navicon { background: transparent; }
-      .menu-btn:checked ~ .menu-icon .navicon:before { top: 0; transform: rotate(45deg); }
-      .menu-btn:checked ~ .menu-icon .navicon:after { top: 0; transform: rotate(-45deg); }
-
-      .photo-grid {
-        flex-direction: column !important;
-        align-items: center !important;
-        gap: 40px !important;
-      }
-      .photo-grid > a, .photo-grid img {
-        width: 100% !important;
-      }
-    }
-
-    footer { background-color: #0d0d0d !important; color: #fff !important; padding: 100px 0; text-align: center; margin-top: 100px; width: 100%; }
-    .footer-sns { display: flex; justify-content: center; align-items: center; gap: 40px; margin-bottom: 40px; }
-    .footer-sns a { color: #fff !important; text-decoration: none; font-size: 1rem; letter-spacing: 0.2em; opacity: 0.85; transition: all 0.3s; border-bottom: 1px solid transparent; padding-bottom: 4px; }
-    .footer-sns a:hover { opacity: 1; border-bottom: 1px solid #fff; }
-    .footer-copy { font-size: 0.8rem; letter-spacing: 0.15em; opacity: 0.7; line-height: 2.5; }
-  </style>
+  {{- $sass := resources.Get "css/main.scss" -}}
+  {{- $style := $sass | css.Sass | resources.Minify | resources.Fingerprint -}}
+  <link rel="stylesheet" href="{{ $style.RelPermalink }}" integrity="{{ $style.Data.Integrity }}">
 </head>
 <body>
-  <header class="container">
-    <h1><a href="{{ "/" | relURL }}">{{ .Site.Title }}</a></h1>
-    <input type="checkbox" id="menu-btn" class="menu-btn">
-    <label for="menu-btn" class="menu-icon"><span class="navicon"></span></label>
-    <nav>
-      <ul>
-        {{ range .Site.Menus.main }}
-        <li><a href="{{ .URL | relURL }}">{{ .Name }}</a></li>
-        {{ end }}
-      </ul>
-    </nav>
+  <header class="site-masthead">
+    <div class="container">
+      <p class="site-masthead__eyebrow">Digital Archive of Daily Scenery</p>
+      <div class="site-masthead__title">
+        <a href="{{ .Site.Home.RelPermalink }}">{{ .Site.Title }}</a>
+      </div>
+    </div>
   </header>
 
-  <main>
+  <div class="site-nav-bar" id="site-nav-bar">
+    <div class="container site-nav-inner">
+      <div class="site-nav-mobile-head">
+        <span class="site-nav-mobile-label">ARCHIVE MENU</span>
+        <div class="site-nav-mobile-actions">
+          <a href="{{ "search/" | relURL }}" class="icon-btn" aria-label="サイト内検索">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="11" cy="11" r="8"></circle>
+              <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+            </svg>
+          </a>
+          <button type="button" class="nav-toggle" id="nav-toggle" aria-expanded="false" aria-controls="site-nav-menu" aria-label="メニューを開く">
+            <span class="nav-toggle__lines" aria-hidden="true"><span></span><span></span></span>
+            <span>MENU</span>
+          </button>
+        </div>
+      </div>
+
+      <nav class="site-nav" id="site-nav-menu" aria-label="メインナビゲーション">
+        <ul class="site-nav__list">
+          {{- $currentRel := .RelPermalink -}}
+          {{- range .Site.Menus.main -}}
+            {{- $menuRel := (.URL | relURL) -}}
+            {{- $isActive := or ($.IsMenuCurrent "main" .) ($.HasMenuCurrent "main" .) (eq $currentRel $menuRel) -}}
+            <li>
+              <a href="{{ $menuRel }}" class="site-nav__link{{ if $isActive }} is-active{{ end }}"{{ if $isActive }} aria-current="page"{{ end }}>
+                {{- if eq .Name "検索" -}}
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <circle cx="11" cy="11" r="8"></circle>
+                    <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                  </svg>
+                {{- end -}}
+                {{ .Name }}
+              </a>
+            </li>
+          {{- end -}}
+        </ul>
+      </nav>
+    </div>
+  </div>
+
+  <main class="site-main page-enter">
     <div class="container">
       {{ block "main" . }}{{ end }}
     </div>
   </main>
 
-  <footer>
-    <div class="footer-sns">
-      <a href="{{ .Site.Params.x_url | default "#" }}" target="_blank" rel="noopener">X</a>
-      <span class="sep" style="color: #666;">/</span>
-      <a href="{{ .Site.Params.portfolio_url | default "#" }}" target="_blank" rel="noopener">PORTFOLIO</a>
-    </div>
-    <div class="footer-copy">
-      <p>&copy; {{ now.Year }} 豊福 雅哉/Masaya Toyofuku ({{ .Site.Title }})</p>
-      <p>掲載画像の無断転載・二次利用を固く禁じます。</p>
+  <footer class="site-footer">
+    <div class="container">
+      <p class="site-footer__brand">{{ .Site.Title }}</p>
+      <p class="site-footer__tagline">Digital Archive of Daily Scenery — {{ .Site.Params.author }}</p>
+
+      <nav class="site-footer__nav" aria-label="フッターナビゲーション">
+        <a href="{{ .Site.Home.RelPermalink }}">HOME</a>
+        <a href="{{ "posts/" | relURL }}">記事一覧</a>
+        <a href="{{ "categories/" | relURL }}">カテゴリー</a>
+        <a href="{{ "tags/" | relURL }}">タグ</a>
+        <a href="{{ "gallery/" | relURL }}">写真館</a>
+        <a href="{{ "profile/" | relURL }}">プロフィール</a>
+        <a href="{{ "contact/" | relURL }}">お問い合わせ</a>
+        <a href="{{ "search/" | relURL }}">検索</a>
+      </nav>
+
+      <div class="site-footer__sns">
+        <a href="{{ .Site.Params.x_url | default "#" }}" target="_blank" rel="noopener noreferrer">X (Twitter)</a>
+        <a href="{{ .Site.Params.portfolio_url | default "#" }}" target="_blank" rel="noopener noreferrer">PORTFOLIO</a>
+      </div>
+
+      <div class="site-footer__copy">
+        <p>&copy; {{ now.Year }} 豊福 雅哉 / Masaya Toyofuku ({{ .Site.Title }})</p>
+        <p>掲載画像の無断転載・二次利用はご遠慮ください。</p>
+      </div>
     </div>
   </footer>
 
-  <script>
-    document.addEventListener('contextmenu', function(e) {
-      if (e.target.nodeName === 'IMG') { e.preventDefault(); }
-    }, false);
-  </script>
+  <button type="button" class="back-to-top" id="back-to-top" aria-label="ページ上部へ戻る">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <polyline points="18 15 12 9 6 15"></polyline>
+    </svg>
+  </button>
+
+  {{- $js := resources.Get "js/main.js" | resources.Minify | resources.Fingerprint -}}
+  <script src="{{ $js.RelPermalink }}" integrity="{{ $js.Data.Integrity }}" defer></script>
 </body>
 </html>

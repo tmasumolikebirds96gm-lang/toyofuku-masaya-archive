@@ -1,52 +1,75 @@
 {{ define "main" }}
-<div style="padding: 80px 0 120px; text-align: center;">
-  
-  <h2 style="font-size: 1.4rem; letter-spacing: 0.4em; color: #666; font-weight: normal; margin-bottom: 60px; text-transform: uppercase; font-family: 'Georgia', serif;">
-    {{ .Title }}
-  </h2>
+{{- $isAllPosts := eq .RelPermalink ("posts/" | relURL) -}}
+{{- $kicker := "ARCHIVE" -}}
+{{- if eq .Data.Singular "category" -}}
+  {{- $kicker = "CATEGORY" -}}
+{{- else if eq .Data.Singular "tag" -}}
+  {{- $kicker = "TAG" -}}
+{{- end -}}
 
-  <div style="display: flex; flex-direction: column; gap: 60px; align-items: center;">
-    {{ range .Paginator.Pages }}
-      <article style="width: 100%; max-width: 600px; text-align: left;">
-        
-        <a href="{{ .Permalink }}" style="text-decoration: none; display: block; group;">
-          <time style="font-size: 0.85rem; color: #888; font-family: 'Georgia', serif; display: block; margin-bottom: 10px;">
-            {{ .Date.Format "2006.01.02" }}
-          </time>
+<header class="page-header">
+  <p class="page-header__kicker">{{ $kicker }}</p>
+  <h1 class="page-header__title">{{ if $isAllPosts }}すべての記録{{ else }}{{ .Title }}{{ end }}</h1>
+  <p class="page-header__meta">全 {{ len .Pages }} 件</p>
+</header>
 
-          <h3 style="margin: 0 0 12px 0; font-weight: bold; line-height: 1.4;">
-            <span style="font-size: 1.3rem; letter-spacing: 0.02em; color: #1a1a1a; border-bottom: 1px solid transparent; transition: border-color 0.3s;">
-              {{ .Title }}
-            </span>
-          </h3>
-
-          {{ if .Description }}
-          <p style="font-size: 0.9rem; color: #555; line-height: 1.8; margin: 0; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;">
-            {{ .Description }}
-          </p>
-          {{ end }}
-        </a>
-
-      </article>
-    {{ end }}
-  </div>
-
-  {{ if gt .Paginator.TotalPages 1 }}
-  <nav style="margin-top: 100px; font-family: 'Georgia', serif; font-size: 0.85rem; letter-spacing: 0.1em;">
-    <div style="display: flex; justify-content: center; align-items: center; gap: 40px;">
-      <div style="min-width: 100px; text-align: right;">
-        {{ if .Paginator.HasPrev }}
-          <a href="{{ .Paginator.Prev.URL }}" style="color: #666; text-decoration: none; border-bottom: 1px solid #ccc;">← NEWER</a>
-        {{ end }}
-      </div>
-      <div style="color: #888;">{{ .Paginator.PageNumber }} / {{ .Paginator.TotalPages }}</div>
-      <div style="min-width: 100px; text-align: left;">
-        {{ if .Paginator.HasNext }}
-          <a href="{{ .Paginator.Next.URL }}" style="color: #666; text-decoration: none; border-bottom: 1px solid #ccc;">OLDER →</a>
-        {{ end }}
-      </div>
-    </div>
-  </nav>
-  {{ end }}
+{{- if or (eq .Section "posts") (eq .Data.Singular "category") -}}
+<div class="filter-pills" aria-label="カテゴリー絞り込み">
+  <a href="{{ "posts/" | relURL }}" class="filter-pill{{ if $isAllPosts }} is-active{{ end }}">すべて</a>
+  {{- range .Site.Taxonomies.categories.ByCount -}}
+    {{- $isCurrent := eq $.RelPermalink .Page.RelPermalink -}}
+    <a href="{{ .Page.RelPermalink }}" class="filter-pill{{ if $isCurrent }} is-active{{ end }}">
+      {{ .Page.Title }} <span>({{ .Count }})</span>
+    </a>
+  {{- end -}}
 </div>
+{{- end -}}
+
+{{- if $isAllPosts -}}
+  {{- $yearGroups := .Paginator.Pages.GroupByDate "2006" -}}
+  {{- if gt (len $yearGroups) 1 -}}
+  <nav class="year-jump" aria-label="年別アーカイブ索引">
+    <span class="year-jump__label">ARCHIVE YEAR:</span>
+    {{- range $yearGroups -}}
+      <a href="#year-{{ .Key }}" class="year-jump__link">{{ .Key }}年 ({{ len .Pages }})</a>
+    {{- end -}}
+  </nav>
+  {{- end -}}
+
+  {{- range $yearGroups -}}
+  <section class="year-section" id="year-{{ .Key }}">
+    <div class="year-heading">
+      <h2 class="year-heading__num">{{ .Key }}</h2>
+      <span class="year-heading__count">{{ len .Pages }} 件</span>
+    </div>
+    <div class="archive-grid">
+      {{- range .Pages -}}
+        {{ partial "post-card.html" . }}
+      {{- end -}}
+    </div>
+  </section>
+  {{- end -}}
+{{- else -}}
+  <div class="archive-grid">
+    {{- range .Paginator.Pages -}}
+      {{ partial "post-card.html" . }}
+    {{- end -}}
+  </div>
+{{- end -}}
+
+{{- if gt .Paginator.TotalPages 1 -}}
+<nav class="pagination" aria-label="ページネーション">
+  <a href="{{ if .Paginator.HasPrev }}{{ .Paginator.Prev.URL }}{{ else }}#{{ end }}"
+     class="pagination__btn{{ if not .Paginator.HasPrev }} is-disabled{{ end }}"
+     {{ if not .Paginator.HasPrev }}aria-disabled="true" tabindex="-1"{{ end }}>
+    ← NEWER
+  </a>
+  <span class="pagination__info">{{ .Paginator.PageNumber }} / {{ .Paginator.TotalPages }}</span>
+  <a href="{{ if .Paginator.HasNext }}{{ .Paginator.Next.URL }}{{ else }}#{{ end }}"
+     class="pagination__btn{{ if not .Paginator.HasNext }} is-disabled{{ end }}"
+     {{ if not .Paginator.HasNext }}aria-disabled="true" tabindex="-1"{{ end }}>
+    OLDER →
+  </a>
+</nav>
+{{- end -}}
 {{ end }}

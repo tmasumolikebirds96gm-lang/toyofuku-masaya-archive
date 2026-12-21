@@ -1,60 +1,266 @@
 {{ define "main" }}
-<div class="container" role="main">
-    <div class="row">
-        <div class="col-lg-8 col-lg-offset-2 col-md-10 col-md-offset-1">
-            <h2 style="margin-top: 50px;">サイト内検索</h2>
-            <input type="text" id="search-input" placeholder="検索ワードを入力..." style="width: 100%; padding: 15px; font-size: 20px; border: 2px solid #0085a1; border-radius: 5px; outline: none;">
-            <hr>
-            <div id="search-results"></div>
-        </div>
-    </div>
+<header class="page-header">
+  <p class="page-header__kicker">ARCHIVE SEARCH</p>
+  <h1 class="page-header__title">サイト内検索</h1>
+  <p class="page-header__meta">タイトル・本文・カテゴリー・タグから記録を検索できます（ショートカット: <kbd>/</kbd>）</p>
+</header>
+
+<div class="search-shell" id="search-app" data-index-url="{{ "index.json" | relURL }}">
+  <div class="search-box">
+    <svg class="search-box__icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <circle cx="11" cy="11" r="8"></circle>
+      <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+    </svg>
+    <label for="search-input" class="sr-only">検索ワードを入力</label>
+    <input type="search" id="search-input" class="search-box__input" placeholder="野鳥、セキレイ、博物館、進化..." autocomplete="off">
+    <button type="button" id="search-clear" class="search-box__clear" aria-label="検索をクリア">&times;</button>
+  </div>
+
+  <div class="filter-pills" id="search-cat-filters" aria-label="カテゴリーで絞り込む"></div>
+  <p class="search-status" id="search-status">インデックスを読み込んでいます...</p>
+  <div class="search-results" id="search-results" aria-live="polite"></div>
 </div>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/fuse.js/6.6.2/fuse.min.js"></script>
-
+{{- $fuse := resources.Get "js/vendor/fuse.min.js" | resources.Fingerprint -}}
+<script src="{{ $fuse.RelPermalink }}" integrity="{{ $fuse.Data.Integrity }}" defer></script>
 <script>
 document.addEventListener('DOMContentLoaded', async () => {
-    const resultsArea = document.getElementById('search-results');
-    const input = document.getElementById('search-input');
+  const app = document.getElementById('search-app');
+  const input = document.getElementById('search-input');
+  const clearBtn = document.getElementById('search-clear');
+  const statusEl = document.getElementById('search-status');
+  const resultsEl = document.getElementById('search-results');
+  const catFiltersEl = document.getElementById('search-cat-filters');
 
-    try {
-        // 【重要】パスを絶対URLに変換して確実に取得する
-        const response = await fetch('{{ "index.json" | absURL }}');
-        
-        if (!response.ok) throw new Error('JSONが見つかりません');
-        const data = await response.json();
-        
-        // Fuse.jsの設定
-        const fuse = new Fuse(data, {
-            keys: ['title', 'summary'],
-            threshold: 0.4, // 少し厳しめに検索
-            minMatchCharLength: 1
-        });
+  if (!app || !input || !resultsEl) return;
 
-        input.addEventListener('input', (e) => {
-            const query = e.target.value;
-            const results = fuse.search(query);
-            
-            if (query.length > 0) {
-                if (results.length > 0) {
-                    resultsArea.innerHTML = results.map(res => `
-                        <div style="margin-bottom: 30px;">
-                            <h3 style="margin-top: 0;"><a href="${res.item.permalink}" style="color: #0085a1; text-decoration: none;">${res.item.title}</a></h3>
-                            <p style="color: #666; font-size: 0.9rem;">${res.item.summary}</p>
-                        </div>
-                    `).join('');
-                } else {
-                    resultsArea.innerHTML = '<p>一致する記事が見つかりません</p>';
-                }
-            } else {
-                resultsArea.innerHTML = '<p>キーワードを入力してください</p>';
-            }
-        });
+  let records = [];
+  let fuse = null;
+  let activeCategory = 'すべて';
 
-    } catch (err) {
-        console.error("エラー:", err);
-        resultsArea.innerHTML = '<p style="color:red;">データの読み込みに失敗しました。index.jsonが生成されているか確認してください。</p>';
+  const createHighlightedFragment = (text, query) => {
+    const frag = document.createDocumentFragment();
+    if (!query) {
+      frag.appendChild(document.createTextNode(text));
+      return frag;
     }
+    const tokens = query.trim().split(/\s+/).filter(Boolean);
+    if (tokens.length === 0) {
+      frag.appendChild(document.createTextNode(text));
+      return frag;
+    }
+    const escaped = tokens.map((t) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+    const re = new RegExp(`(${escaped.join('|')})`, 'gi');
+    const parts = text.split(re);
+    parts.forEach((part) => {
+      if (tokens.some((t) => part.toLowerCase() === t.toLowerCase())) {
+        const mark = document.createElement('mark');
+        mark.textContent = part;
+        frag.appendChild(mark);
+      } else {
+        frag.appendChild(document.createTextNode(part));
+      }
+    });
+    return frag;
+  };
+
+  const makeSnippet = (item, query) => {
+    const desc = item.description || '';
+    const body = item.content || '';
+    if (!query) return desc || body.slice(0, 120);
+
+    const q = query.trim().split(/\s+/)[0].toLowerCase();
+    const idx = body.toLowerCase().indexOf(q);
+    if (idx >= 0) {
+      const start = Math.max(0, idx - 36);
+      const end = Math.min(body.length, idx + 96);
+      return (start > 0 ? '…' : '') + body.slice(start, end) + (end < body.length ? '…' : '');
+    }
+    return desc || body.slice(0, 120);
+  };
+
+  const renderResults = (items, query) => {
+    resultsEl.textContent = '';
+    const filtered = activeCategory === 'すべて'
+      ? items
+      : items.filter((item) => Array.isArray(item.categories) && item.categories.includes(activeCategory));
+
+    if (query) {
+      statusEl.textContent = `「${query}」の検索結果: ${filtered.length} 件`;
+    } else {
+      statusEl.textContent = activeCategory === 'すべて'
+        ? `全 ${filtered.length} 件のアーカイブを表示中`
+        : `カテゴリー「${activeCategory}」: ${filtered.length} 件`;
+    }
+
+    if (filtered.length === 0) {
+      const empty = document.createElement('p');
+      empty.className = 'search-status';
+      empty.textContent = '一致する記事が見つかりませんでした。別のキーワードをお試しください。';
+      resultsEl.appendChild(empty);
+      return;
+    }
+
+    const fragment = document.createDocumentFragment();
+    filtered.forEach((item) => {
+      const card = document.createElement('a');
+      card.href = item.permalink;
+      card.className = item.image ? 'search-hit' : 'search-hit search-hit--no-thumb';
+
+      if (item.image) {
+        const img = document.createElement('img');
+        img.className = 'search-hit__thumb';
+        img.src = item.image;
+        img.alt = item.title;
+        img.loading = 'lazy';
+        card.appendChild(img);
+      }
+
+      const content = document.createElement('div');
+      const meta = document.createElement('div');
+      meta.className = 'search-hit__meta';
+
+      if (item.date) {
+        const time = document.createElement('time');
+        time.textContent = item.date;
+        meta.appendChild(time);
+      }
+      if (Array.isArray(item.categories) && item.categories[0]) {
+        const cat = document.createElement('span');
+        cat.className = 'search-hit__cat';
+        cat.textContent = item.categories[0];
+        meta.appendChild(cat);
+      }
+      if (Array.isArray(item.tags) && item.tags.length > 0) {
+        const tags = document.createElement('span');
+        tags.textContent = item.tags.slice(0, 3).map((t) => `#${t}`).join(' ');
+        meta.appendChild(tags);
+      }
+
+      const title = document.createElement('h2');
+      title.className = 'search-hit__title';
+      title.appendChild(createHighlightedFragment(item.title || '', query));
+
+      const excerpt = document.createElement('p');
+      excerpt.className = 'search-hit__excerpt';
+      excerpt.appendChild(createHighlightedFragment(makeSnippet(item, query), query));
+
+      content.appendChild(meta);
+      content.appendChild(title);
+      content.appendChild(excerpt);
+      card.appendChild(content);
+      fragment.appendChild(card);
+    });
+
+    resultsEl.appendChild(fragment);
+  };
+
+  const runSearch = () => {
+    const query = input.value.trim();
+    clearBtn.classList.toggle('is-visible', query.length > 0);
+
+    const url = new URL(window.location.href);
+    if (query) {
+      url.searchParams.set('q', query);
+    } else {
+      url.searchParams.delete('q');
+    }
+    window.history.replaceState({}, '', url);
+
+    if (!query) {
+      renderResults(records, '');
+      return;
+    }
+
+    if (fuse) {
+      const hits = fuse.search(query).map((r) => r.item);
+      renderResults(hits, query);
+    } else {
+      const q = query.toLowerCase();
+      const hits = records.filter((item) => {
+        const haystack = [
+          item.title,
+          item.description,
+          item.content,
+          ...(item.categories || []),
+          ...(item.tags || [])
+        ].join(' ').toLowerCase();
+        return haystack.includes(q);
+      });
+      renderResults(hits, query);
+    }
+  };
+
+  const renderCategoryChips = () => {
+    const cats = new Set();
+    records.forEach((r) => (r.categories || []).forEach((c) => cats.add(c)));
+    const list = ['すべて', ...Array.from(cats)];
+    catFiltersEl.textContent = '';
+
+    list.forEach((cat) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = `filter-pill${cat === activeCategory ? ' is-active' : ''}`;
+      btn.textContent = cat;
+      btn.addEventListener('click', () => {
+        activeCategory = cat;
+        catFiltersEl.querySelectorAll('.filter-pill').forEach((el) => {
+          el.classList.toggle('is-active', el.textContent === cat);
+        });
+        runSearch();
+      });
+      catFiltersEl.appendChild(btn);
+    });
+  };
+
+  try {
+    const indexUrl = app.dataset.indexUrl;
+    const response = await fetch(indexUrl);
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    records = await response.json();
+
+    if (typeof window.Fuse === 'function') {
+      fuse = new window.Fuse(records, {
+        keys: [
+          { name: 'title', weight: 0.4 },
+          { name: 'tags', weight: 0.2 },
+          { name: 'categories', weight: 0.15 },
+          { name: 'description', weight: 0.15 },
+          { name: 'content', weight: 0.1 }
+        ],
+        threshold: 0.35,
+        ignoreLocation: true,
+        minMatchCharLength: 1
+      });
+    }
+
+    renderCategoryChips();
+
+    const params = new URLSearchParams(window.location.search);
+    const initialQ = params.get('q');
+    if (initialQ) {
+      input.value = initialQ;
+    }
+
+    runSearch();
+  } catch (err) {
+    console.error('検索インデックス読み込みエラー:', err);
+    statusEl.textContent = '検索データの読み込みに失敗しました。';
+  }
+
+  input.addEventListener('input', runSearch);
+  clearBtn.addEventListener('click', () => {
+    input.value = '';
+    runSearch();
+    input.focus();
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === '/' && document.activeElement !== input && !/INPUT|TEXTAREA/.test(document.activeElement.tagName)) {
+      e.preventDefault();
+      input.focus();
+    }
+  });
 });
 </script>
 {{ end }}

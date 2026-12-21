@@ -1,16 +1,111 @@
 {{ define "main" }}
-<div style="text-align: center; padding: 40px 0 100px;">
-  <div style="display: flex; justify-content: center; gap: 20px; margin-bottom: 80px; flex-wrap: wrap;">
-    <img src="/images/home1.jpg" alt="Bird" style="width: 300px; height: 450px; object-fit: cover; border-radius: 4px;">
-    <img src="/images/home2.jpg" alt="Flower" style="width: 300px; height: 450px; object-fit: cover; border-radius: 4px;">
-    <img src="/images/home3.jpg" alt="Bird" style="width: 300px; height: 450px; object-fit: cover; border-radius: 4px;">
+{{- $posts := (where .Site.RegularPages "Section" "posts").ByDate.Reverse -}}
+{{- $latestDate := "" -}}
+{{- with index $posts 0 -}}
+  {{- $latestDate = .Date.Format "2006.01.02" -}}
+{{- end -}}
+
+<section class="home-hero">
+  <div class="museum-wall">
+    <figure class="museum-plate reveal-item">
+      <div class="museum-plate__mat">
+        <div class="museum-plate__frame">
+          <img src="{{ "images/home1.jpg" | relURL }}" alt="砂利の上のスズメ" width="800" height="600" loading="eager" fetchpriority="high" decoding="async">
+        </div>
+      </div>
+      <figcaption class="museum-plate__label">
+        <span class="museum-plate__num">PLATE 01</span>
+        <span class="museum-plate__title">都市の野鳥 / Sparrow</span>
+      </figcaption>
+    </figure>
+
+    <figure class="museum-plate reveal-item">
+      <div class="museum-plate__mat">
+        <div class="museum-plate__frame">
+          <img src="{{ "images/home2.jpg" | relURL }}" alt="青いアジサイの花" width="800" height="600" loading="eager" decoding="async">
+        </div>
+      </div>
+      <figcaption class="museum-plate__label">
+        <span class="museum-plate__num">PLATE 02</span>
+        <span class="museum-plate__title">季節の植物 / Hydrangea</span>
+      </figcaption>
+    </figure>
+
+    <figure class="museum-plate reveal-item">
+      <div class="museum-plate__mat">
+        <div class="museum-plate__frame">
+          <img src="{{ "images/home3.jpg" | relURL }}" alt="黒い嘴の白い鳥" width="800" height="600" loading="eager" decoding="async">
+        </div>
+      </div>
+      <figcaption class="museum-plate__label">
+        <span class="museum-plate__num">PLATE 03</span>
+        <span class="museum-plate__title">生命の造形 / Stork</span>
+      </figcaption>
+    </figure>
   </div>
 
-  <h2 style="font-size: 2.2rem; letter-spacing: 0.4em; font-weight: normal; margin-bottom: 10px;">{{ .Site.Title }}</h2>
-  <p style="font-family: 'Georgia', serif; font-style: italic; color: #999; letter-spacing: 0.1em; margin-bottom: 60px;">Digital Archive of Daily Scenery</p>
+  <div class="museum-placard reveal-item">
+    <p class="museum-placard__kicker">EXHIBITION ENTRANCE · 常設展示室</p>
+    <h1 class="museum-placard__title">日常に息づく、野鳥と自然の記録室</h1>
+    <p class="museum-placard__lead">
+      街角で出会った野鳥や四季の植物、そして博物館で触れた生命の系譜。<br class="u-br-desktop">
+      写真と観察ノートを静かに収蔵する、個人運営のデジタルアーカイブです。
+    </p>
 
-  <a href="{{ "/posts/" | relURL }}" class="btn-archive">
-    ENTER ARCHIVE
-  </a>
-</div>
+    <div class="museum-placard__stats" aria-label="アーカイブ収蔵情報">
+      <span>収蔵記録 <strong>{{ len $posts }}</strong> 件</span>
+      <span class="museum-placard__dot" aria-hidden="true">/</span>
+      <span>展示分野 <strong>{{ len .Site.Taxonomies.categories }}</strong> カテゴリー</span>
+      {{- if $latestDate }}
+      <span class="museum-placard__dot" aria-hidden="true">/</span>
+      <span>最終更新 <strong>{{ $latestDate }}</strong></span>
+      {{- end }}
+    </div>
+
+    <div class="museum-placard__actions">
+      <a href="{{ "posts/" | relURL }}" class="btn-archive">
+        <span>ENTER ARCHIVE</span>
+        <span class="btn-archive__arrow" aria-hidden="true">→</span>
+      </a>
+      <a href="{{ "profile/" | relURL }}" class="museum-placard__sublink">この展示室について →</a>
+    </div>
+  </div>
+</section>
+
+{{- with .Site.Taxonomies.categories -}}
+<section class="section-block">
+  <div class="section-head">
+    <div>
+      <h2 class="section-head__title">CATEGORIES<span class="section-head__sub">分野から探す</span></h2>
+    </div>
+    <a href="{{ "categories/" | relURL }}" class="section-head__link">すべて見る →</a>
+  </div>
+
+  <div class="category-strip">
+    {{- range .ByCount -}}
+      <a href="{{ .Page.RelPermalink }}" class="category-tile reveal-item">
+        <span class="category-tile__name">{{ .Page.Title }}</span>
+        <span class="category-tile__count">{{ .Count }}</span>
+      </a>
+    {{- end -}}
+  </div>
+</section>
+{{- end -}}
+
+{{- if gt (len $posts) 0 -}}
+<section class="section-block">
+  <div class="section-head">
+    <div>
+      <h2 class="section-head__title">RECENT RECORDS<span class="section-head__sub">新着の記録</span></h2>
+    </div>
+    <a href="{{ "posts/" | relURL }}" class="section-head__link">記事一覧へ →</a>
+  </div>
+
+  <div class="archive-grid">
+    {{- range first 6 $posts -}}
+      {{ partial "post-card.html" . }}
+    {{- end -}}
+  </div>
+</section>
+{{- end -}}
 {{ end }}

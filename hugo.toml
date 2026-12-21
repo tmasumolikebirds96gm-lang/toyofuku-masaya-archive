@@ -2,7 +2,7 @@ baseURL = "https://tmasumolikebirds96gm-lang.github.io/toyofuku-masaya-archive/"
 languageCode = "ja"
 title = "日々鳥景アーカイブ"
 
-canonifyURLs = true
+canonifyURLs = false
 relativeURLs = false
 
 [pagination]
@@ -16,10 +16,10 @@ relativeURLs = false
   author = "豊福雅哉"
   description = "豊福雅哉による動物・野鳥・風景・カメラ・写真のデジタルアーカイブ。都会に生きる生き物の一瞬の記録。"
   google_verify = "f1pRUgA1p1dXFI60_zoCpg1pTOdd3Ve6hD-RL-po7IY"
-  images = "/toyofuku-masaya-archive/images"
+  images = ["images/home1.jpg"]
   x_url = "https://x.com/suzume_l0718"
   portfolio_url = "https://tmasumolikebirds96gm-lang.github.io/masaya-toyofuku/"
-  custom_css = ["css/custom.css"]
+  dateform = "2006.01.02"
 
 [markup]
   [markup.goldmark.renderer]
@@ -64,6 +64,10 @@ relativeURLs = false
     url = "/tags/"
     weight = 20
   [[menu.main]]
+    name = "写真館"
+    url = "/gallery/"
+    weight = 25
+  [[menu.main]]
     name = "プロフィール"
     url = "/profile/"
     weight = 30
@@ -78,4 +82,18 @@ relativeURLs = false
     weight = 50
 
 [outputs]
-  home = ["HTML", "RSS", "JSON", "Sitemap"]    
+  home = ["HTML", "RSS", "JSON"]
+
+[related]
+  includeNewer = true
+  threshold = 20
+  toLower = true
+  [[related.indices]]
+    name = "tags"
+    weight = 80
+  [[related.indices]]
+    name = "categories"
+    weight = 40
+  [[related.indices]]
+    name = "date"
+    weight = 10

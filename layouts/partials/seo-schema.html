@@ -1,0 +1,113 @@
+{{- $siteName := .Site.Title -}}
+{{- $authorName := .Site.Params.author | default "豊福雅哉" -}}
+{{- $homeURL := .Site.Home.Permalink -}}
+
+{{- $sameAs := slice -}}
+{{- with .Site.Params.x_url }}{{- $sameAs = $sameAs | append . -}}{{- end -}}
+{{- with .Site.Params.portfolio_url }}{{- $sameAs = $sameAs | append . -}}{{- end -}}
+
+{{- $person := dict
+  "@type" "Person"
+  "name" $authorName
+  "alternateName" "Masaya Toyofuku"
+  "url" ("profile/" | absURL)
+  "sameAs" $sameAs
+-}}
+
+{{- $website := dict
+  "@context" "https://schema.org"
+  "@type" "WebSite"
+  "@id" (printf "%s#website" $homeURL)
+  "url" $homeURL
+  "name" $siteName
+  "description" .Site.Params.description
+  "inLanguage" "ja"
+  "publisher" $person
+  "potentialAction" (dict
+    "@type" "SearchAction"
+    "target" (dict
+      "@type" "EntryPoint"
+      "urlTemplate" (printf "%s?q={search_term_string}" ("search/" | absURL))
+    )
+    "query-input" "required name=search_term_string"
+  )
+-}}
+
+{{- if .IsHome -}}
+<script type="application/ld+json">{{ $website | jsonify | safeJS }}</script>
+
+{{- else if and .IsPage (eq .Section "posts") -}}
+  {{- $ogImg := ("images/home1.jpg" | absURL) -}}
+  {{- with .Params.image -}}
+    {{- $res := $.Resources.GetMatch . -}}
+    {{- if $res -}}
+      {{- $ogImg = $res.Permalink -}}
+    {{- else -}}
+      {{- $ogImg = (printf "%s%s" $.Permalink .) -}}
+    {{- end -}}
+  {{- end -}}
+
+  {{- $desc := .Description | default (.Summary | plainify | truncate 140) -}}
+  {{- $article := dict
+    "@context" "https://schema.org"
+    "@type" "BlogPosting"
+    "@id" (printf "%s#article" .Permalink)
+    "mainEntityOfPage" (dict "@type" "WebPage" "@id" .Permalink)
+    "headline" .Title
+    "description" $desc
+    "image" (slice $ogImg)
+    "datePublished" (.Date.Format "2006-01-02T15:04:05+09:00")
+    "dateModified" ((.Lastmod | default .Date).Format "2006-01-02T15:04:05+09:00")
+    "inLanguage" "ja"
+    "wordCount" .WordCount
+    "author" $person
+    "publisher" $person
+    "isPartOf" (dict "@id" (printf "%s#website" $homeURL))
+  -}}
+  {{- with index .Params.categories 0 -}}
+    {{- $article = merge $article (dict "articleSection" .) -}}
+  {{- end -}}
+  {{- with .Params.tags -}}
+    {{- $article = merge $article (dict "keywords" (delimit . ", ")) -}}
+  {{- end -}}
+
+  {{- $crumbs := slice
+    (dict "@type" "ListItem" "position" 1 "name" "HOME" "item" $homeURL)
+    (dict "@type" "ListItem" "position" 2 "name" "記事一覧" "item" ("posts/" | absURL))
+  -}}
+  {{- $pos := 3 -}}
+  {{- with index (.GetTerms "categories") 0 -}}
+    {{- $crumbs = $crumbs | append (dict "@type" "ListItem" "position" $pos "name" .LinkTitle "item" .Permalink) -}}
+    {{- $pos = add $pos 1 -}}
+  {{- end -}}
+  {{- $crumbs = $crumbs | append (dict "@type" "ListItem" "position" $pos "name" .Title "item" .Permalink) -}}
+
+  {{- $breadcrumb := dict
+    "@context" "https://schema.org"
+    "@type" "BreadcrumbList"
+    "itemListElement" $crumbs
+  -}}
+<script type="application/ld+json">{{ $article | jsonify | safeJS }}</script>
+<script type="application/ld+json">{{ $breadcrumb | jsonify | safeJS }}</script>
+
+{{- else -}}
+  {{- $pageType := "WebPage" -}}
+  {{- if eq .Layout "gallery" -}}
+    {{- $pageType = "ImageGallery" -}}
+  {{- else if .IsNode -}}
+    {{- $pageType = "CollectionPage" -}}
+  {{- end -}}
+  {{- $webpage := dict
+    "@context" "https://schema.org"
+    "@type" $pageType
+    "@id" (printf "%s#webpage" .Permalink)
+    "url" .Permalink
+    "name" .Title
+    "inLanguage" "ja"
+    "isPartOf" (dict "@id" (printf "%s#website" $homeURL))
+  -}}
+  {{- with .Description -}}
+    {{- $webpage = merge $webpage (dict "description" .) -}}
+  {{- end -}}
+<script type="application/ld+json">{{ $webpage | jsonify | safeJS }}</script>
+{{- end -}}

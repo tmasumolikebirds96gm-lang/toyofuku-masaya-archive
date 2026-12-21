@@ -16,7 +16,7 @@ toc: true
 
 振り返りと共に、改めて個人的な資料としてもまとめておこうと思います
 
-# 馬の進化:森から草原へ
+## 馬の進化:森から草原へ
 
 馬の進化は、かつて森の中で木の葉を食べていた小さな動物が、広大な草原を駆ける「単蹄」の動物へと変わったとされている
 
@@ -85,7 +85,7 @@ PETMによる急激な温暖化によって、北極圏の環境が激変
 
 <div style="text-align: center;">
   <figure>
-      <img src="photo4.webp" style="display: block; margin: 0 auto; max-width: 100%;" />
+      <img src="photo4.webp" alt="完成した馬の蹄" style="display: block; margin: 0 auto; max-width: 100%;" />
       <figcaption>
           <h4 style="margin-top: 10px;">↑完成した馬の蹄</h4>
       </figcaption>

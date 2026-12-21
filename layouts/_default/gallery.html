@@ -1,0 +1,104 @@
+{{ define "main" }}
+{{- $images := sort (.Resources.ByType "image") "Name" "asc" -}}
+
+{{- /* サブフォルダがある場合は自動でカテゴリーグループを抽出 */ -}}
+{{- $groups := slice -}}
+{{- range $images -}}
+  {{- if strings.Contains .Name "/" -}}
+    {{- $folder := index (split .Name "/") 0 -}}
+    {{- if not (in $groups $folder) -}}
+      {{- $groups = $groups | append $folder -}}
+    {{- end -}}
+  {{- end -}}
+{{- end -}}
+
+<header class="page-header">
+  <p class="page-header__kicker">GALLERY · PHOTO EXHIBITION</p>
+  <h1 class="page-header__title">{{ .Title }}</h1>
+  {{- with .Content }}
+    <div class="gallery-intro">{{ . }}</div>
+  {{- end }}
+  <p class="page-header__meta" id="gallery-count">展示作品 {{ len $images }} 点</p>
+</header>
+
+{{- if gt (len $images) 0 -}}
+  {{- if gt (len $groups) 0 -}}
+  <div class="filter-pills" id="gallery-filters" aria-label="写真テーマ絞り込み">
+    <button type="button" class="filter-pill is-active" data-filter="all">すべて ({{ len $images }})</button>
+    {{- range $g := $groups -}}
+      {{- $count := 0 -}}
+      {{- range $images -}}
+        {{- if strings.HasPrefix .Name (printf "%s/" $g) -}}{{- $count = add $count 1 -}}{{- end -}}
+      {{- end -}}
+      <button type="button" class="filter-pill" data-filter="{{ $g }}">{{ $g }} ({{ $count }})</button>
+    {{- end -}}
+  </div>
+  {{- end -}}
+
+  <div class="gallery-masonry{{ if le (len $images) 2 }} gallery-masonry--compact{{ end }}" id="gallery-grid">
+    {{- range $index, $img := $images -}}
+      {{- $base := path.Base $img.Name -}}
+      {{- $autoTitle := $base | replaceRE "\\.[^.]+$" "" | replaceRE "^\\d{1,3}[_-]" "" -}}
+      {{- $displayTitle := cond (ne $img.Title $img.Name) $img.Title $autoTitle -}}
+      {{- $groupName := "" -}}
+      {{- if strings.Contains $img.Name "/" -}}
+        {{- $groupName = index (split $img.Name "/") 0 -}}
+      {{- end -}}
+      <figure class="gallery-item reveal-item"{{ if $groupName }} data-group="{{ $groupName }}"{{ end }}>
+        <div class="gallery-item__mat">
+          <div class="gallery-item__frame">
+            <img
+              src="{{ $img.RelPermalink }}"
+              alt="{{ $displayTitle }}"
+              {{ if and $img.Width $img.Height }}width="{{ $img.Width }}" height="{{ $img.Height }}"{{ end }}
+              loading="{{ if lt $index 3 }}eager{{ else }}lazy{{ end }}"
+              decoding="async"
+            >
+          </div>
+        </div>
+        <figcaption class="gallery-item__caption">
+          <span class="gallery-item__num">{{ printf "%02d" (add $index 1) }}</span>
+          <span class="gallery-item__title">{{ $displayTitle }}</span>
+        </figcaption>
+      </figure>
+    {{- end -}}
+  </div>
+
+  {{- if gt (len $groups) 0 -}}
+  <script>
+  document.addEventListener('DOMContentLoaded', () => {
+    const filters = document.getElementById('gallery-filters');
+    const items = Array.from(document.querySelectorAll('#gallery-grid .gallery-item'));
+    const countEl = document.getElementById('gallery-count');
+    if (!filters || items.length === 0) return;
+
+    filters.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-filter]');
+      if (!btn) return;
+      const target = btn.dataset.filter;
+
+      filters.querySelectorAll('.filter-pill').forEach((p) => p.classList.toggle('is-active', p === btn));
+
+      let visible = 0;
+      items.forEach((item) => {
+        const show = target === 'all' || item.dataset.group === target;
+        item.hidden = !show;
+        if (show) visible++;
+      });
+
+      if (countEl) {
+        countEl.textContent = target === 'all'
+          ? `展示作品 ${visible} 点`
+          : `「${target}」 ${visible} 点`;
+      }
+    });
+  });
+  </script>
+  {{- end -}}
+{{- else -}}
+  <div class="gallery-empty">
+    <p class="gallery-empty__kicker">PREPARING EXHIBITION</p>
+    <p class="gallery-empty__text">現在、展示作品の収蔵準備中です。</p>
+  </div>
+{{- end -}}
+{{ end }}

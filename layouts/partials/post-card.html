@@ -1,0 +1,60 @@
+{{- $page := . -}}
+{{- $imgURL := "" -}}
+{{- $imgW := 0 -}}
+{{- $imgH := 0 -}}
+{{- with $page.Params.image -}}
+  {{- $res := $page.Resources.GetMatch . -}}
+  {{- if $res -}}
+    {{- $imgURL = $res.RelPermalink -}}
+    {{- $imgW = $res.Width -}}
+    {{- $imgH = $res.Height -}}
+  {{- else -}}
+    {{- $imgURL = (printf "%s%s" $page.RelPermalink .) -}}
+  {{- end -}}
+{{- end -}}
+
+<article class="archive-card reveal-item">
+  <a class="archive-card__link" href="{{ $page.RelPermalink }}">
+    <div class="archive-card__media">
+      {{- if $imgURL -}}
+        <img src="{{ $imgURL }}" alt="{{ $page.Title }}"{{ if and $imgW $imgH }} width="{{ $imgW }}" height="{{ $imgH }}"{{ end }} loading="lazy" decoding="async">
+      {{- else -}}
+        <div class="archive-card__placeholder" aria-hidden="true">
+          <span class="archive-card__placeholder-label">
+            {{- with index $page.Params.categories 0 }}{{ . }}{{ else }}Archive{{ end -}}
+          </span>
+          <span class="archive-card__placeholder-title">{{ $page.Title }}</span>
+        </div>
+      {{- end -}}
+    </div>
+
+    <div class="archive-card__body">
+      <div class="archive-card__meta">
+        {{- if not $page.Date.IsZero -}}
+          <time class="archive-card__date" datetime="{{ $page.Date.Format "2006-01-02" }}">{{ $page.Date.Format "2006.01.02" }}</time>
+        {{- end -}}
+        {{- with index $page.Params.categories 0 -}}
+          <span class="archive-card__cat">{{ . }}</span>
+        {{- end -}}
+      </div>
+
+      <h3 class="archive-card__title">{{ $page.Title }}</h3>
+
+      {{- $excerpt := $page.Description | default ($page.Summary | plainify | truncate 110) -}}
+      {{- if $excerpt -}}
+        <p class="archive-card__excerpt">{{ $excerpt }}</p>
+      {{- end -}}
+
+      <div class="archive-card__footer">
+        <span>
+          {{- with $page.Params.tags -}}
+            {{- range first 2 . }}#{{ . }} {{ end -}}
+          {{- else -}}
+            読了目安 約{{ $page.ReadingTime }}分
+          {{- end -}}
+        </span>
+        <span class="archive-card__more">READ →</span>
+      </div>
+    </div>
+  </a>
+</article>

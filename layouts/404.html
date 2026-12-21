@@ -1,0 +1,24 @@
+{{ define "main" }}
+<section class="error-404">
+  <p class="error-404__code">404 · NOT FOUND</p>
+  <h1 class="error-404__title">お探しの記録は見つかりませんでした</h1>
+  <p class="error-404__lead">
+    ページが移動または削除されたか、URL に誤りがある可能性があります。<br>
+    以下の案内よりアーカイブ内をお探しください。
+  </p>
+
+  <div class="error-404__actions">
+    <a href="{{ .Site.Home.RelPermalink }}" class="btn-archive">
+      <span>RETURN HOME</span>
+      <span class="btn-archive__arrow" aria-hidden="true">→</span>
+    </a>
+  </div>
+
+  <nav class="error-404__links" aria-label="主要ページへの案内">
+    <a href="{{ "posts/" | relURL }}" class="filter-pill">記事一覧を見る</a>
+    <a href="{{ "gallery/" | relURL }}" class="filter-pill">写真館を見る</a>
+    <a href="{{ "categories/" | relURL }}" class="filter-pill">カテゴリー一覧</a>
+    <a href="{{ "search/" | relURL }}" class="filter-pill">サイト内検索</a>
+  </nav>
+</section>
+{{ end }}

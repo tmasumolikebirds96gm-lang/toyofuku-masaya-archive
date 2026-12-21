@@ -1,10 +1,25 @@
 [
-  {{- range $index, $page := .Site.RegularPages -}}
-  {{- if $index -}}, {{- end -}}
+  {{- $pages := where .Site.RegularPages "Section" "posts" -}}
+  {{- range $index, $page := $pages -}}
+  {{- if $index -}},{{- end -}}
+  {{- $imgURL := "" -}}
+  {{- with $page.Params.image -}}
+    {{- $res := $page.Resources.GetMatch . -}}
+    {{- if $res -}}
+      {{- $imgURL = $res.RelPermalink -}}
+    {{- else -}}
+      {{- $imgURL = (printf "%s%s" $page.RelPermalink .) -}}
+    {{- end -}}
+  {{- end -}}
   {
     "title": {{ $page.Title | jsonify }},
-    "permalink": {{ $page.Permalink | jsonify }},
-    "summary": {{ $page.Plain | plainify | truncate 100 | jsonify }}
+    "permalink": {{ $page.RelPermalink | jsonify }},
+    "date": {{ $page.Date.Format "2006.01.02" | jsonify }},
+    "categories": {{ $page.Params.categories | default (slice) | jsonify }},
+    "tags": {{ $page.Params.tags | default (slice) | jsonify }},
+    "description": {{ ($page.Description | default ($page.Summary | plainify | truncate 140)) | jsonify }},
+    "content": {{ $page.Plain | plainify | jsonify }},
+    "image": {{ $imgURL | jsonify }}
   }
   {{- end -}}
 ]

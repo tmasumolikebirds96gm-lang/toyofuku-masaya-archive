@@ -15,7 +15,7 @@ toc: true
 
 <div style="text-align: center;">
   <figure>
-      <img src="photo0.webp" style="display: block; margin: 0 auto; max-width: 100%;" />
+      <img src="photo0.webp" alt="大絶滅スフィア" style="display: block; margin: 0 auto; max-width: 100%;" />
       <figcaption>
           <h4 style="margin-top: 10px;">大絶滅スフィア</h4>
       </figcaption>
@@ -68,7 +68,7 @@ toc: true
 
 <div style="text-align: center;">
   <figure>
-      <img src="photo1.webp" style="display: block; margin: 0 auto; max-width: 100%;" />
+      <img src="photo1.webp" alt="ストロマトライト実物" style="display: block; margin: 0 auto; max-width: 100%;" />
       <figcaption>
           <h4 style="margin-top: 10px;">ストロマトライト実物</h4>
       </figcaption>
@@ -77,7 +77,7 @@ toc: true
 
 <div style="text-align: center;">
   <figure>
-      <img src="photo3.webp" style="display: block; margin: 0 auto; max-width: 100%;" />
+      <img src="photo3.webp" alt="アノマロカリス原寸模型" style="display: block; margin: 0 auto; max-width: 100%;" />
       <figcaption>
           <h4 style="margin-top: 10px;">アノマロカリス原寸模型</h4>
       </figcaption>
@@ -86,7 +86,7 @@ toc: true
 
 <div style="text-align: center;">
   <figure>
-      <img src="photo4.webp" style="display: block; margin: 0 auto; max-width: 100%;" />
+      <img src="photo4.webp" alt="ユーリプテルス（ウミサソリ）実物" style="display: block; margin: 0 auto; max-width: 100%;" />
       <figcaption>
           <h4 style="margin-top: 10px;">ユーリプテルス(ウミサソリ)実物</h4>
       </figcaption>
@@ -95,7 +95,7 @@ toc: true
 
 <div style="text-align: center;">
   <figure>
-      <img src="photo5.webp" style="display: block; margin: 0 auto; max-width: 100%;" />
+      <img src="photo5.webp" alt="スキフォクリニテス実物" style="display: block; margin: 0 auto; max-width: 100%;" />
       <figcaption>
           <h4 style="margin-top: 10px;">スキフォクリニテス実物</h4>
       </figcaption>
@@ -104,7 +104,7 @@ toc: true
 
 <div style="text-align: center;">
   <figure>
-      <img src="photo6.webp" style="display: block; margin: 0 auto; max-width: 100%;" />
+      <img src="photo6.webp" alt="アジリサウルス 全身骨格レプリカ" style="display: block; margin: 0 auto; max-width: 100%;" />
       <figcaption>
           <h4 style="margin-top: 10px;">アジリサウルス,全身骨格レプリカ</h4>
       </figcaption>
@@ -113,7 +113,7 @@ toc: true
 
 <div style="text-align: center;">
   <figure>
-      <img src="photo7.webp" style="display: block; margin: 0 auto; max-width: 100%;" />
+      <img src="photo7.webp" alt="レドンダサウルス＆クリオロフォサウルス 全身骨格レプリカ" style="display: block; margin: 0 auto; max-width: 100%;" />
       <figcaption>
           <h4 style="margin-top: 10px;">レドンダサウルス＆クリオロフォサウルス,全身骨格レプリカ</h4>
       </figcaption>
